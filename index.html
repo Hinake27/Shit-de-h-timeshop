@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>史蒂華魔力賦予兌換｜時間表</title>
+<style>
+  :root{
+    --bg:#0f0f0f; --card:#151515; --text:#f5f5f5; --muted:#c9c9c9;
+    --accent:#d97706; --accent-2:#9a3412; --ring:#f59e0b; --line:#2b2b2b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Noto Sans TC",ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+    background: radial-gradient(1200px 600px at 10% -10%, #1b1205 0%, transparent 60%),
+                radial-gradient(1200px 600px at 110% 110%, #1b0f08 0%, transparent 60%),
+                var(--bg);
+    color:var(--text); display:flex; align-items:center; justify-content:center; padding:16px;
+  }
+  .wrap{width:min(1100px,100%); display:grid; gap:16px}
+  .card{
+    background: linear-gradient(180deg, rgba(217,119,6,.08), transparent 40%),
+                linear-gradient(180deg, rgba(154,52,18,.08), transparent 70%),
+                var(--card);
+    border:1px solid #262626; border-radius:20px; padding:22px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35); animation:fadeUp .4s ease both
+  }
+  .head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  h1{margin:0; font-size:clamp(20px,4vw,28px); font-weight:800; letter-spacing:.3px}
+  .sub{color:var(--muted); font-size:14px}
+  .pill{display:inline-flex; align-items:center; gap:8px; border:1px solid #2a2a2a; background:#161616; padding:8px 12px; border-radius:999px}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px var(--ring)}
+  .today{font-size:clamp(16px,3.5vw,20px); font-weight:700}
+.items {
+  display: flex;
+  flex-direction: row; /* 橫向排列 */
+  justify-content: center; /* 置中 */
+  gap: 12px; /* 間距 */
+  margin-top: 12px;
+}
+  .tag{padding:10px 14px; border-radius:14px; border:2px solid var(--ring); background:#121212; font-weight:700; font-size:16px; color:var(--accent); box-shadow:0 0 10px rgba(245,158,11,.4); opacity:0; transform:translateY(6px);}
+  .tag.show{animation:pop .4s ease forwards}
+  .week{display:grid; grid-template-columns:repeat(7,1fr); gap:10px; margin-top:10px}
+  .cell{background:#111; border:1px solid #262626; border-radius:14px; padding:12px; min-height:88px; display:flex; flex-direction:column; gap:8px; transition:border-color .2s ease, transform .2s ease;}
+  .cell:hover{ border-color:#3a3a3a; transform:translateY(-1px) }
+  .cell .dow{font-weight:700}
+  .cell .list{font-size:13px; line-height:1.5; display:grid; gap:4px}
+  .is-today{ outline:2px solid var(--ring); outline-offset:2px; box-shadow:0 0 0 6px rgba(245,158,11,.12)}
+  .footer{color:#b8b8b8; font-size:12px}
+  .slider-container{position:relative; margin-top:10px}
+  .month-labels{display:flex; justify-content:space-between; position:absolute; top:20px; left:0; right:0; padding:0 6px; font-size:12px; color:#ccc}
+  input[type=range]{-webkit-appearance:none; width:100%; height:6px; background:linear-gradient(to right, var(--accent) 0%, var(--accent) var(--val,0%), #333 var(--val,0%), #333 100%); border-radius:3px; outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; background:#fffbeb; border:3px solid var(--accent); box-shadow:0 0 0 8px rgba(245,158,11,.15); cursor:pointer;}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  @keyframes pop{0%{opacity:0; transform:translateY(6px) scale(.98)} 60%{opacity:1; transform:translateY(0) scale(1.02)} 100%{opacity:1; transform:translateY(0) scale(1)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="head">
+      <div>
+        <h1 id="headline">今日販售</h1>
+        <div class="sub">依月份單/雙與星期循環</div>
+      </div>
+      <div class="controls">
+        <span class="pill"><span class="dot"></span><span id="monthType">--</span></span>
+        <span class="pill">目前日期：<span class="today" id="todayStr">--</span></span>
+        <select id="tzSel" title="時區">
+          <option value="Asia/Taipei">Asia/Taipei</option>
+          <option value="local">使用裝置時間</option>
+        </select>
+        <button id="btnToday">跳回今天</button>
+      </div>
+    </div>
+
+    <div class="items" id="todayItems"></div>
+    <div class="week" id="weekGrid" style="margin-top:16px"></div>
+  </div>
+
+  <div class="card slider-container">
+    <input type="range" id="monthSlider" min="1" max="12" step="1">
+    <div class="month-labels" id="monthLabels"></div>
+  </div>
+
+  <div class="footer">底部滑桿可切換月份；上方會即時更新該月各星期的販售。（資料可在 <code>DATA</code> 自行調整）</div>
+</div>
+
+<script>
+const DATA = { odd:{1:["破裂的","生銹的","古老的","磨亮的"],2:["天鵝殺手","烏鴉殺手","烏鴉召喚者","緣寶石"],3:["黃寶石","士兵","遺忘","理解"],4:["體諒","喜悅","虛弱","健康"],5:["泉水","滑石","石膏","堅固"],6:["牧羊","方解石","螢石","貓鼬"],7:["驢子獵人","土狼馴養師","毒蛇馴養師","狐狸馴養師"]},even:{1:["邁大步走","尖銳化","火花","聰明"],2:["強壯","勝利的","石英","沙漠狐狸"],3:["特別的","稜角分明的","簡易的","金剛石"],4:["發掘者","爆發的","強風的","野豬"],5:["混合的","黎明的","幼苗","大地的"],6:["碎片","洞察力的","巨人","玫瑰"],7:["怪異的","冷酷的","磷灰石","正長石"]}}
+const tzSel=document.getElementById('tzSel');
+function nowInTZ(tz){if(tz==="local")return new Date();const f=new Intl.DateTimeFormat('zh-Hant',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'});const[{value:y},,{value:m},,{value:d}]=f.formatToParts(new Date());return new Date(Number(y),Number(m)-1,Number(d));}
+let baseDate=nowInTZ(tzSel.value);
+const DOW_NAMES=["日","一","二","三","四","五","六"];
+const fmt=d=>d.toLocaleDateString("zh-Hant",{year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"});
+const isEvenMonth=d=>((d.getMonth()+1)%2===0);
+function render(date){const monthEven=isEvenMonth(date);const monthLabel=monthEven?"雙數月":"單數月";document.getElementById('monthType').textContent=`本月：${monthLabel}`;const jsDow=date.getDay();const ourDow=jsDow===0?7:jsDow;const group=monthEven?DATA.even:DATA.odd;const items=group[ourDow]||[];document.getElementById('todayStr').textContent=fmt(date);document.getElementById('headline').textContent=`該日販售（週${DOW_NAMES[jsDow]}｜${monthLabel}）`;const todayItems=document.getElementById('todayItems');todayItems.innerHTML="";items.forEach((x,i)=>{const b=document.createElement('div');b.className="tag";b.style.animationDelay=`${i*40}ms`;b.textContent=x;todayItems.appendChild(b);requestAnimationFrame(()=>b.classList.add('show'));});const weekGrid=document.getElementById('weekGrid');weekGrid.innerHTML="";for(let i=1;i<=7;i++){const cell=document.createElement('div');cell.className='cell';if(i===ourDow)cell.classList.add('is-today');const dow=document.createElement('div');dow.className='dow';dow.textContent=`週${["日","一","二","三","四","五","六"][i%7]}`;const list=document.createElement('div');list.className='list';list.innerHTML=(group[i]||[]).map(x=>`<div>${x}</div>`).join("");cell.appendChild(dow);cell.appendChild(list);weekGrid.appendChild(cell);}};
+const monthSlider=document.getElementById('monthSlider');const monthLabels=document.getElementById('monthLabels');monthLabels.innerHTML=Array.from({length:12},(_,i)=>`<span>${i+1}月</span>`).join("");
+function updateSliderBG(){const val=((monthSlider.value-1)/11)*100;monthSlider.style.setProperty('--val',val+'%');}
+monthSlider.value=baseDate.getMonth()+1;updateSliderBG();
+monthSlider.addEventListener('input',()=>{const newMonth=parseInt(monthSlider.value,10)-1;baseDate=new Date(baseDate.getFullYear(),newMonth,baseDate.getDate());updateSliderBG();render(baseDate);});
+const btnToday=document.getElementById('btnToday');btnToday.addEventListener('click',()=>{baseDate=nowInTZ(tzSel.value);monthSlider.value=baseDate.getMonth()+1;updateSliderBG();render(baseDate);});
+tzSel.addEventListener('change',()=>{baseDate=nowInTZ(tzSel.value);monthSlider.value=baseDate.getMonth()+1;updateSliderBG();render(baseDate);});
+render(baseDate);
+</script>
+</body>
+</html>
